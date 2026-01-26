@@ -1,0 +1,3 @@
+ignore-project: False
+extra-include-dirs: C:\path\to\vcpkg\installed\x64-windows\include
+extra-lib-dirs: C:\path\to\vcpkg\installed\x64-windows\lib
