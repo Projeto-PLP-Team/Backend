@@ -4,12 +4,13 @@ import Types.DataTypes
 import System.Random (newStdGen, randomRs)
 import Data.List (sortOn)
 
+-- Gera estoque de partidas (cada time joga contra cada outro apenas uma vez)
 gerarEstoque :: [Time] -> [Partida]
 gerarEstoque times =
     [ criarPartida m v
-    | m <- times
-    , v <- times
-    , m /= v ]
+    | (i, m) <- zip [0::Int ..] times
+    , (j, v) <- zip [0::Int ..] times
+    , i < j ]
 
 criarPartida :: Time -> Time -> Partida
 criarPartida t1 t2 = Partida {

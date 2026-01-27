@@ -12,6 +12,8 @@ executable matchmaking-api
     , API.Server
     , API.Types
     , Core.DateGenerator
+    , Core.GroupGenerator
+    , Core.KnockoutGenerator
     , Core.MatchGenerator
     , Core.RoundGenerator
     , Core.Simulator
@@ -51,6 +53,8 @@ library
     , Core.MatchGenerator
     , Core.RoundGenerator
     , Core.DateGenerator
+    , Core.GroupGenerator
+    , Core.KnockoutGenerator
     , Core.Simulator
     , Geography.Distance
     , Validation.RoundValidator

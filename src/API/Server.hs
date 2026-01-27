@@ -16,11 +16,13 @@ import Data.Text (pack)
 type API = "api" :> (
     "cities" :> (
         Get '[JSON] [CityDTO] :<|>
-        ReqBody '[JSON] CityDTO :> Post '[JSON] CityDTO
+        ReqBody '[JSON] CityDTO :> Post '[JSON] CityDTO :<|>
+        Capture "cityId" String :> Delete '[JSON] ()
     ) :<|>
     "teams" :> (
         Get '[JSON] [TeamDTO] :<|>
-        ReqBody '[JSON] TeamDTO :> Post '[JSON] TeamDTO
+        ReqBody '[JSON] TeamDTO :> Post '[JSON] TeamDTO :<|>
+        Capture "teamId" String :> Delete '[JSON] ()
     ) :<|>
     "championships" :> (
         Get '[JSON] [ChampionshipDTO] :<|>
@@ -28,7 +30,8 @@ type API = "api" :> (
     ) :<|>
     "matches" :> (
         Capture "championshipId" String :> Get '[JSON] [MatchDTO] :<|>
-        ReqBody '[JSON] GenerateMatchesRequest :> Post '[JSON] [MatchDTO]
+        ReqBody '[JSON] GenerateMatchesRequest :> Post '[JSON] [MatchDTO] :<|>
+        Capture "championshipId" String :> Capture "matchId" String :> ReqBody '[JSON] UpdateMatchScoreRequest :> Put '[JSON] MatchDTO
     ))
 
 api :: Proxy API
@@ -36,10 +39,10 @@ api = Proxy
 
 server :: Server API
 server = 
-    (getCitiesHandler :<|> createCityHandler) :<|>
-    (getTeamsHandler :<|> createTeamHandler) :<|>
+    (getCitiesHandler :<|> createCityHandler :<|> deleteCityHandler) :<|>
+    (getTeamsHandler :<|> createTeamHandler :<|> deleteTeamHandler) :<|>
     (getChampionshipsHandler :<|> createChampionshipHandler) :<|>
-    (getMatchesHandler :<|> generateMatchesHandler)
+    (getMatchesHandler :<|> generateMatchesHandler :<|> updateMatchScoreHandler)
 
 getCitiesHandler :: Handler [CityDTO]
 getCitiesHandler = liftIO $ do
@@ -54,6 +57,12 @@ createCityHandler city@(CityDTO cid n s lat lng) = liftIO $ do
     saveCity conn cid n s lat lng
     return city
 
+deleteCityHandler :: String -> Handler ()
+deleteCityHandler cityIdStr = liftIO $ do
+    conn <- getConnection
+    deleteCity conn (pack cityIdStr)
+    return ()
+
 getTeamsHandler :: Handler [TeamDTO]
 getTeamsHandler = liftIO $ do
     conn <- getConnection
@@ -67,6 +76,12 @@ createTeamHandler team@(TeamDTO tid n cid pc sc) = liftIO $ do
     saveTeam conn tid n cid pc sc
     return team
 
+deleteTeamHandler :: String -> Handler ()
+deleteTeamHandler teamIdStr = liftIO $ do
+    conn <- getConnection
+    deleteTeam conn (pack teamIdStr)
+    return ()
+
 getChampionshipsHandler :: Handler [ChampionshipDTO]
 getChampionshipsHandler = liftIO $ return []
 
@@ -76,6 +91,17 @@ getMatchesHandler champId = liftIO $ do
     matchesData <- getMatches conn (pack champId)
     return $ map (\(mid, home, away, hs, as, st, rn, gn, ph, mn, vn) ->
         MatchDTO mid (pack champId) home away hs as st rn gn ph mn vn) matchesData
+
+updateMatchScoreHandler :: String -> String -> UpdateMatchScoreRequest -> Handler MatchDTO
+updateMatchScoreHandler champId matchIdStr (UpdateMatchScoreRequest reqHomeScore reqAwayScore reqStatus) = liftIO $ do
+    conn <- getConnection
+    updateMatch conn (pack champId) (pack matchIdStr) reqHomeScore reqAwayScore reqStatus
+    matchData <- getMatchByChampionshipAndId conn (pack champId) (pack matchIdStr)
+    case matchData of
+        Just (mid, home, away, hs, as, st, rn, gn, ph, mn, vn) ->
+            return $ MatchDTO mid (pack champId) home away hs as st rn gn ph mn vn
+        Nothing ->
+            return $ MatchDTO (pack matchIdStr) (pack champId) (pack "") (pack "") reqHomeScore reqAwayScore reqStatus 1 Nothing (pack "league") 1 Nothing
 
 createChampionshipHandler :: ChampionshipDTO -> Handler ChampionshipDTO
 createChampionshipHandler champ@(ChampionshipDTO cid n sp fmt st tids ng _) = liftIO $ do

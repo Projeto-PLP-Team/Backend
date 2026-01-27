@@ -65,11 +65,21 @@ data GenerateMatchesRequest = GenerateMatchesRequest {
     championshipId :: Text,
     startDate :: (Int, Int, Int),
     intervalDays :: Int,
-    cities :: [CityDTO]
+    cities :: [CityDTO],
+    roundType :: Maybe Text  -- "single" ou "double" (turno único ou turno e returno)
 } deriving (Generic, Show)
 
 instance ToJSON GenerateMatchesRequest
 instance FromJSON GenerateMatchesRequest
+
+data UpdateMatchScoreRequest = UpdateMatchScoreRequest {
+    homeScore :: Maybe Int,
+    awayScore :: Maybe Int,
+    status :: Text
+} deriving (Generic, Show)
+
+instance ToJSON UpdateMatchScoreRequest
+instance FromJSON UpdateMatchScoreRequest
 
 data StandingDTO = StandingDTO {
     teamId :: Text,

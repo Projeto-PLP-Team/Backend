@@ -3,6 +3,7 @@ module Database.Storage where
 import Data.Map (Map)
 import qualified Data.Map as Map
 import Data.Text (Text)
+import Data.List (find)
 import Control.Concurrent.MVar
 import System.IO.Unsafe
 
@@ -54,13 +55,50 @@ saveMatches champId matches = do
     let matchData = map (\(matchId, _, home, away, hs, as, st, rn, gn, ph, mn, vn) ->
             (matchId, home, away, hs, as, st, rn, gn, ph, mn, vn)) matches
     modifyMVar_ matchesStorage $ \m ->
-        let existing = Map.findWithDefault [] champId m
-        in return $ Map.insert champId (existing ++ matchData) m
+        -- Substitui partidas existentes ao invés de adicionar (evita duplicatas)
+        return $ Map.insert champId matchData m
 
 getMatches :: Text -> IO [(Text, Text, Text, Maybe Int, Maybe Int, Text, Int, Maybe Text, Text, Int, Maybe Text)]
 getMatches champId = do
     m <- readMVar matchesStorage
     return $ Map.findWithDefault [] champId m
+
+getChampionship :: Text -> IO (Maybe (Text, Text, Text, Text, Text, Maybe Int))
+getChampionship champId = do
+    m <- readMVar championshipsStorage
+    return $ Map.lookup champId m
+
+getChampionshipTeams :: Text -> IO [Text]
+getChampionshipTeams champId = do
+    m <- readMVar championshipTeamsStorage
+    return $ Map.findWithDefault [] champId m
+
+getMatchByChampionshipAndId :: Text -> Text -> IO (Maybe (Text, Text, Text, Maybe Int, Maybe Int, Text, Int, Maybe Text, Text, Int, Maybe Text))
+getMatchByChampionshipAndId champId matchId = do
+    matches <- getMatches champId
+    return $ find (\(mid, _, _, _, _, _, _, _, _, _, _) -> mid == matchId) matches
+
+deleteCity :: Text -> IO ()
+deleteCity cityId = do
+    modifyMVar_ citiesStorage $ \m -> return $ Map.delete cityId m
+
+deleteTeam :: Text -> IO ()
+deleteTeam teamId = do
+    -- Remove time do storage
+    modifyMVar_ teamsStorage $ \m -> return $ Map.delete teamId m
+    -- Remove time de todos os campeonatos
+    modifyMVar_ championshipTeamsStorage $ \m -> 
+        return $ Map.map (\teamIds -> filter (/= teamId) teamIds) m
+
+updateMatch :: Text -> Text -> Maybe Int -> Maybe Int -> Text -> IO ()
+updateMatch champId matchId homeScore awayScore status = do
+    modifyMVar_ matchesStorage $ \m -> do
+        let existing = Map.findWithDefault [] champId m
+        let updated = map (\(mid, home, away, hs, as, st, rn, gn, ph, mn, vn) ->
+                if mid == matchId
+                then (mid, home, away, homeScore, awayScore, status, rn, gn, ph, mn, vn)
+                else (mid, home, away, hs, as, st, rn, gn, ph, mn, vn)) existing
+        return $ Map.insert champId updated m
 
 initializeDatabase :: IO ()
 initializeDatabase = do

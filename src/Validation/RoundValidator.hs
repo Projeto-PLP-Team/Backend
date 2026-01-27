@@ -2,13 +2,15 @@ module Validation.RoundValidator where
 
 import Types.DataTypes
 import Types.Restrictions
+import Geography.Distance (obterDistancia)
 import Data.List (nub)
 
 validarRodada :: Restricoes -> Historico -> Rodada -> Bool
 validarRodada config historico partidas =
     not (timesRepetidos partidas) &&
     checarConflito config partidas &&
-    checarSequencia config historico partidas
+    checarSequencia config historico partidas &&
+    checarGeografia config historico partidas
 
 timesRepetidos :: [Partida] -> Bool
 timesRepetidos [] = False
@@ -56,4 +58,31 @@ contarSequencia timeAtual localAtual (r:rs)
 jogouNesseLocal :: Time -> Local -> Rodada -> Bool
 jogouNesseLocal timeAtual Casa rodadaAtual = any (\p -> nome (mandante p) == nome timeAtual) rodadaAtual
 jogouNesseLocal timeAtual Fora rodadaAtual = any (\p -> nome (visitante p) == nome timeAtual) rodadaAtual
+
+-- LOGICA DE GEOGRAFIA E CANSAÇO ACUMULADO
+checarGeografia :: Restricoes -> Historico -> Rodada -> Bool
+checarGeografia config historico partidas
+    | not (restricaoGeografica config) = True
+    | null historico = True -- Primeira rodada não tem acúmulo
+    | otherwise = all (validarFadigaTime historico) partidas
+
+validarFadigaTime :: Historico -> Partida -> Bool
+validarFadigaTime hist partida =
+    let 
+        tVisitante = visitante partida
+        -- Distância da viagem atual
+        distAtual = obterDistancia (cidade $ mandante partida) (cidade tVisitante)
+        -- Distância percorrida na rodada anterior
+        distAnterior = buscarDistanciaAnterior tVisitante (head hist)
+        
+        limiteKmAcumulado = 2500 -- Máximo de KM em duas rodadas seguidas
+    in 
+        (distAtual + distAnterior) <= limiteKmAcumulado
+
+buscarDistanciaAnterior :: Time -> Rodada -> Int
+buscarDistanciaAnterior t rodada =
+    -- Filtra se o time foi visitante na rodada passada
+    case filter (\p -> nome (visitante p) == nome t) rodada of
+        [p] -> obterDistancia (cidade $ mandante p) (cidade $ visitante p)
+        _   -> 0 -- Se jogou em casa, a distância de viagem foi zero
 

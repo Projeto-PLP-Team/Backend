@@ -33,3 +33,21 @@ saveMatches _ matches = do
 
 getMatches :: () -> Text -> IO [(Text, Text, Text, Maybe Int, Maybe Int, Text, Int, Maybe Text, Text, Int, Maybe Text)]
 getMatches _ champId = Database.Storage.getMatches champId
+
+deleteCity :: () -> Text -> IO ()
+deleteCity _ cityId = Database.Storage.deleteCity cityId
+
+deleteTeam :: () -> Text -> IO ()
+deleteTeam _ teamId = Database.Storage.deleteTeam teamId
+
+updateMatch :: () -> Text -> Text -> Maybe Int -> Maybe Int -> Text -> IO ()
+updateMatch _ champId matchId homeScore awayScore status = Database.Storage.updateMatch champId matchId homeScore awayScore status
+
+getChampionship :: () -> Text -> IO (Maybe (Text, Text, Text, Text, Text, Maybe Int))
+getChampionship _ champId = Database.Storage.getChampionship champId
+
+getMatchByChampionshipAndId :: () -> Text -> Text -> IO (Maybe (Text, Text, Text, Maybe Int, Maybe Int, Text, Int, Maybe Text, Text, Int, Maybe Text))
+getMatchByChampionshipAndId _ champId matchId = Database.Storage.getMatchByChampionshipAndId champId matchId
+
+getChampionshipTeams :: () -> Text -> IO [Text]
+getChampionshipTeams _ champId = Database.Storage.getChampionshipTeams champId
