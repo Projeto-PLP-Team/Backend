@@ -1,0 +1,26 @@
+# Haskell build artifacts
+dist-newstyle/
+dist/
+*.o
+*.hi
+
+# Cabal cache (handled by BuildKit mount)
+.cabal-sandbox/
+cabal.project.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Test output
+test-results/
+coverage/
